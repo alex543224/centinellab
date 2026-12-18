@@ -1,0 +1,11 @@
+# Plantilla de cliente WireGuard para Linux Mint (sustituir claves en entorno local)
+[Interface]
+PrivateKey = __CLAVE_PRIVADA_LOCAL_HOST_MINT__
+Address = 10.99.99.2/29
+DNS = 10.20.20.1
+
+[Peer]
+PublicKey = __CLAVE_PUBLICA_SERVIDOR_FW01__
+Endpoint = 10.20.99.2:51820
+AllowedIPs = 10.20.20.0/24, 10.99.99.0/29
+PersistentKeepalive = 25

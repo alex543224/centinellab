@@ -26,3 +26,15 @@
   - `/scripts/init_base.sh pan01 10.20.20.20/24 10.20.20.1 standard`
   - `/scripts/init_base.sh vic01 10.20.20.10/24 10.20.20.1 victim`
   - `/scripts/init_base.sh atk01 10.10.10.50/24 10.10.10.1 standard`
+
+## Fase 2 — Cortafuegos OPNsense (`fw01`), Segmentación, DNS Unbound, DHCP Kea y VPN WireGuard
+- **Decisiones técnicas:**
+  - Se realizó backup previo `/root/config.xml.bak-fase2` y snapshot ZFS (`bectl create pre-fase2`) en `fw01`.
+  - Se deshabilitó Outbound NAT (`mode=disabled`) para conservar la IP real del atacante (`10.10.10.50`) al cruzar hacia `lab_lan`.
+  - Se configuraron las reglas `R-01`..`R-11` en el modelo MVC `OPNsense/Firewall/Filter/rules`, preservando `R-10` en `opt1` (`10.20.99.0/29 -> any`).
+  - Se asignó `wg0` a `opt2` (`VPN`) en `<interfaces>` para que `pf` compile y active las reglas `R-11` sobre `wg0` y Unbound escuche también en `10.99.99.1:53`.
+  - Se deshabilitó `dnsmasq` y se activó `Kea DHCPv4` en `lan` (`10.20.20.100–150`) con reservas estáticas por MAC para `vic01` (`08:00:27:3e:26:9c`) y `pan01` (`08:00:27:c0:0d:92`).
+  - Se añadió un drop-in en `/usr/local/etc/unbound.opnsense.d/centinellab.conf` garantizando resolución directa A/CNAME e inversa PTR para toda la zona `centinellab.local`.
+  - Se configuró destino remoto Syslog TCP (`10.20.20.20:514`, RFC 5424) en `OPNsense/Syslog/destinations`.
+- **Incidencia real resuelta durante la fase:**
+  - Al arrancar `kea-dhcp4` en `fw01`, un proceso `daemon` residual de `dhclient` sobre `vtnet1` (heredado de la instalación inicial) obtuvo la IP `10.20.20.100`, desplazando `10.20.20.1` y cortando temporalmente el enrutamiento desde `10.20.99.1` hacia `lab_lan`. Se detuvieron los procesos padres `daemon`/`dhclient`, se limpiaron `/var/db/dhclient.leases.*` y se reconfiguró `vtnet1` estáticamente en `10.20.20.1/24`.

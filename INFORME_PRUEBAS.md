@@ -92,3 +92,57 @@ root@10.20.20.20: Permission denied (publickey).
 ROOT_SSH_REJECTED_OK (exit=255)
 ```
 **Veredicto:** `PASS`
+
+---
+
+## FASE 2 — Cortafuegos OPNsense, Segmentación, Unbound DNS, Kea DHCP y WireGuard
+
+### P2-01: Segmentación y enrutamiento desde `atk01` (`10.10.10.50`)
+```text
+--- Ping a vic01 (10.20.20.10) ---
+64 bytes from 10.20.20.10: icmp_seq=1 ttl=63 time=0.484 ms
+64 bytes from 10.20.20.10: icmp_seq=2 ttl=63 time=0.917 ms
+0% packet loss
+
+--- Puertos permitidos en vic01 (80, 22) ---
+Connection to 10.20.20.10 80 port [tcp/http] succeeded!
+Connection to 10.20.20.10 22 port [tcp/ssh] succeeded!
+
+--- Puertos bloqueados hacia pan01 (3000, 5432, 22) ---
+nc: connect to 10.20.20.20 port 3000 (tcp) timed out -> BLOCKED_3000_PASS
+nc: connect to 10.20.20.20 port 5432 (tcp) timed out -> BLOCKED_5432_PASS
+nc: connect to 10.20.20.20 port 22 (tcp) timed out   -> BLOCKED_22_PASS
+
+--- Puertos bloqueados hacia fw01 WAN (22, 443) ---
+nc: connect to 10.10.10.1 port 22 (tcp) timed out  -> BLOCKED_FW_22_PASS
+nc: connect to 10.10.10.1 port 443 (tcp) timed out -> BLOCKED_FW_443_PASS
+
+--- Aislamiento total (8.8.8.8) ---
+2 packets transmitted, 0 received, 100% packet loss -> ISOLATION_PASS
+```
+**Veredicto:** `PASS`
+
+### P2-02: Resolución DNS directa (A / CNAME) e inversa (PTR) contra `10.20.20.1`
+```text
+[pan01 & vic01]
+fw01.centinellab.local  -> 10.20.99.2 10.20.20.1
+vic01.centinellab.local -> 10.20.20.10
+pan01.centinellab.local -> 10.20.20.20
+atk01.centinellab.local -> 10.10.10.50
+web.centinellab.local   -> 10.20.20.10
+soc.centinellab.local   -> 10.20.20.20
+PTR 10.20.20.1          -> fw01.centinellab.local.
+PTR 10.20.20.10         -> vic01.centinellab.local.
+PTR 10.20.20.20         -> pan01.centinellab.local.
+PTR 10.10.10.50         -> atk01.centinellab.local.
+```
+**Veredicto:** `PASS`
+
+### P2-03: Kea DHCPv4, WireGuard (`wg0`) y Reglas R-11 activas en `pf`
+```text
+kea-dhcp4 escuchando en 10.20.20.1:67 (pool 10.20.20.100-10.20.20.150, reservas vic01 08:00:27:3e:26:9c -> 10.20.20.10 y pan01 08:00:27:c0:0d:92 -> 10.20.20.20)
+WireGuard wg0 UP 10.99.99.1/29 puerto UDP 51820, peer host-mint (10.99.99.2/32) configurado
+pfctl -sr sobre wg0: pass TCP 22, 3000, 5432 a 10.20.20.0/24 y TCP/UDP 53 a 10.20.20.1
+syslog-ng destino 10.20.20.20:514/tcp configurado
+```
+**Veredicto:** `PASS`
