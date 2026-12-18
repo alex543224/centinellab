@@ -55,3 +55,40 @@ vic01: 1 packets transmitted, 0 received, +1 errors, 100% packet loss (ISOLATED_
 atk01: 1 packets transmitted, 0 received, 100% packet loss (ISOLATED_EXIT=1)
 ```
 **Veredicto:** `PASS`
+
+---
+
+## FASE 1 — Almacenamiento LVM (`lv_pgdata`), Red Persistente e Identidad
+
+### P1-01: Volumen LVM `lv_pgdata` (5 GB) y PostgreSQL activo en `pan01`
+```text
+  LV         VG          LSize   Attr      
+  lv_pgdata  vg_centinel   5,00g -wi-ao----
+  lv_root    vg_centinel  <4,66g -wi-ao----
+  lv_swap    vg_centinel 952,00m -wi-ao----
+  lv_var_log vg_centinel   2,79g -wi-ao----
+S.ficheros                         Tamaño Usados  Disp Uso% Montado en
+/dev/mapper/vg_centinel-lv_root      4,6G   2,2G  2,2G  50% /
+/dev/mapper/vg_centinel-lv_var_log   2,7G    50M  2,5G   2% /var/log
+/dev/mapper/vg_centinel-lv_pgdata    4,9G    40M  4,6G   1% /var/lib/postgresql
+```
+**Veredicto:** `PASS`
+
+### P1-02: Hostnames FQDN y red estática persistente (sin APIPA 169.254.x.x)
+```text
+[pan01] pan01.centinellab.local | enp0s3 UP 10.20.20.20/24 | iface enp0s3 inet static
+[vic01] vic01.centinellab.local | enp0s3 UP 10.20.20.10/24 | iface enp0s3 inet static
+[atk01] atk01.centinellab.local | enp0s3 UP 10.10.10.50/24 | iface enp0s3 inet static
+```
+**Veredicto:** `PASS`
+
+### P1-03: Login SSH nominal Ed25519 (`rperez@pan01`) y rechazo de `root`
+```text
+rperez
+pan01.centinellab.local
+SUDO_OK
+
+root@10.20.20.20: Permission denied (publickey).
+ROOT_SSH_REJECTED_OK (exit=255)
+```
+**Veredicto:** `PASS`

@@ -13,3 +13,16 @@
   - `ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_centinel -N "" -C "centinellab-admin"`
   - `ssh-copy-id -i ~/.ssh/id_ed25519_centinel.pub alex@<IP>` y despliegue de `authorized_keys` en `fw01`.
   - Auditoría de `VBoxManage showvminfo`, `lvs`, `zpool status`, `ip -br a`, `ping -c 1 -W 2 8.8.8.8`.
+
+## Fase 1 — Almacenamiento LVM (`lv_pgdata`), Red Persistente e Identidad Base
+- **Decisiones técnicas:**
+  - En `pan01` se creó `lv_pgdata` (`5G`, `ext4`, etiqueta `pgdata`) dentro del VG `vg_centinel`, migrando los datos iniciales de PostgreSQL 17 y montándolo en `/var/lib/postgresql` vía `/etc/fstab` (`defaults,noatime`), aislando datos de BD del sistema raíz (`/`) y logs (`/var/log`).
+  - Se creó el script reproducible `/scripts/init_base.sh` que detecta automáticamente la interfaz de red activa (`enp0s3`), escribe `/etc/network/interfaces` en modo estático, deshabilita `dhcpcd` y elimina IPs APIPA (`169.254.x.x`) sin interrumpir la sesión SSH activa.
+  - Se crearon las cuentas nominales `rperez`, `anavarro` y `jrubino` en `sudo` con autenticación exclusiva Ed25519 y auditoría en `/var/log/sudo.log`.
+  - Se aplicó `/etc/ssh/sshd_config.d/99-centinellab.conf` (`PermitRootLogin no`, `PasswordAuthentication no`, `LogLevel VERBOSE`), añadiendo en `vic01` únicamente una excepción `Match User soporte_pyme` sin privilegios `sudo` para validar fuerza bruta SSH con `hydra` y `fail2ban`.
+  - Todas las contraseñas generadas para pruebas locales se guardaron exclusivamente en `~/.config/centinellab/lab.env` (fuera del repositorio).
+- **Comandos clave ejecutados:**
+  - `lvcreate -L 5G -n lv_pgdata vg_centinel && mkfs.ext4 -L pgdata /dev/vg_centinel/lv_pgdata`
+  - `/scripts/init_base.sh pan01 10.20.20.20/24 10.20.20.1 standard`
+  - `/scripts/init_base.sh vic01 10.20.20.10/24 10.20.20.1 victim`
+  - `/scripts/init_base.sh atk01 10.10.10.50/24 10.10.10.1 standard`
