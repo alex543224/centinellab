@@ -1,0 +1,29 @@
+# Entorno local y credenciales (nunca versionar)
+.env
+*.env
+!*.env.example
+*.env.local
+
+# Claves privadas y certificados
+*.key
+*.pem
+id_ed25519
+id_ed25519*
+!*.pub
+wg_private.key
+wg*.conf
+!*.example
+
+# Backups OPNsense con secretos o dumps de BD
+config/opnsense/*-raw-secret*.xml
+*.sql.gz
+*.dump
+
+# Dependencias y artefactos pesados
+node_modules/
+panel/node_modules/
+*.vdi
+*.ova
+*.log
+*.pid
+panel/public/vendor/*.map
