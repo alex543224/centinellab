@@ -1,0 +1,26 @@
+[DEFAULT]
+ignoreip = 127.0.0.1/8 ::1 10.20.99.1 10.99.99.2
+bantime = 120
+findtime = 60
+maxretry = 4
+banaction = nftables-multiport
+banaction_allports = nftables-allports
+
+[sshd]
+enabled = true
+port = ssh
+backend = systemd
+journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd
+maxretry = 4
+findtime = 60
+bantime = 120
+
+[nginx-http-auth]
+enabled = true
+port = http,https
+filter = nginx-http-auth
+logpath = /var/log/nginx/error.log
+backend = auto
+maxretry = 4
+findtime = 60
+bantime = 120

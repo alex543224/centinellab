@@ -38,3 +38,14 @@
   - Se configuró destino remoto Syslog TCP (`10.20.20.20:514`, RFC 5424) en `OPNsense/Syslog/destinations`.
 - **Incidencia real resuelta durante la fase:**
   - Al arrancar `kea-dhcp4` en `fw01`, un proceso `daemon` residual de `dhclient` sobre `vtnet1` (heredado de la instalación inicial) obtuvo la IP `10.20.20.100`, desplazando `10.20.20.1` y cortando temporalmente el enrutamiento desde `10.20.99.1` hacia `lab_lan`. Se detuvieron los procesos padres `daemon`/`dhclient`, se limpiaron `/var/db/dhclient.leases.*` y se reconfiguró `vtnet1` estáticamente en `10.20.20.1/24`.
+
+## Fase 3 — Servicios de `vic01`, `fail2ban` y Centralización `rsyslog`
+- **Decisiones técnicas:**
+  - Se desplegó en `vic01` Nginx `:80` con el portal de Comercial Costa Tropical S.L. y `/admin` protegido mediante HTTP Basic Auth (`/etc/nginx/.htpasswd`, hash SHA-512 generado vía `openssl passwd -6`).
+  - Se configuró `fail2ban` con backend `nftables-multiport` y `systemd` (para `sshd` en Debian 13) + `nginx-http-auth` (`findtime=60`, `maxretry=4`, `bantime=120`, ignorando `127.0.0.1/8`, `10.20.99.1` y `10.99.99.2`).
+  - Se habilitó `rsyslog` en `vic01` con módulos `imfile` (`/var/log/fail2ban.log`, `/var/log/nginx/access.log`, `/var/log/nginx/error.log`) y reenvío TCP fiable (`omfwd` con cola en disco/memoria) hacia `10.20.20.20:514`.
+  - En `pan01` se configuró `rsyslog` receptor (`imtcp` e `imudp` en `514`) guardando ficheros por host en `/var/log/centinellab/%FROMHOST-IP%.log`, un stream unificado en `/var/log/centinellab/stream.log` y reenvío UDP local a `127.0.0.1:1514`.
+  - Se aplicó `nftables` en `pan01` para reforzar el aislamiento L2 dentro de `lab_lan` bloqueando explícitamente a `vic01` (`10.20.20.10`) hacia los puertos `3000` y `5432`.
+- **Incidencias reales resueltas:**
+  1. En Nginx, usar `return 200` dentro de `location /admin` omitía `auth_basic` por el orden de fases (`rewrite` antes de `access`); se sustituyó por `try_files $uri $uri/ /admin/index.html`, devolviendo `401` sin credenciales y `200` con autenticación válida.
+  2. Se reinició `syslog-ng` en `fw01` una vez levantado `imtcp:514` en `pan01`, confirmando la recepción continua de `filterlog` y logs del sistema en `/var/log/centinellab/10.20.20.1.log`.

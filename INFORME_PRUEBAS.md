@@ -146,3 +146,31 @@ pfctl -sr sobre wg0: pass TCP 22, 3000, 5432 a 10.20.20.0/24 y TCP/UDP 53 a 10.2
 syslog-ng destino 10.20.20.20:514/tcp configurado
 ```
 **Veredicto:** `PASS`
+
+---
+
+## FASE 3 — Servicios de `vic01`, `fail2ban` y Centralización `rsyslog`
+
+### P3-01: Portal Nginx y protección `/admin` en `vic01` desde `atk01`
+```text
+GET / -> HTTP 200
+GET /admin (sin auth) -> HTTP 401
+GET /admin/ (auth) -> HTTP 200
+```
+**Veredicto:** `PASS`
+
+### P3-02: Jails `fail2ban` activas (`sshd` y `nginx-http-auth`)
+```text
+Status for the jail: sshd (Filter: systemd, Actions: Currently banned: 0)
+Status for the jail: nginx-http-auth (Filter: /var/log/nginx/error.log, Actions: Currently banned: 0)
+```
+**Veredicto:** `PASS`
+
+### P3-03: Recepción Syslog en tiempo real (< 2 s) desde `vic01` y `fw01` en `pan01` + aislamiento L2
+```text
+/var/log/centinellab/10.20.20.10.log:123:2026-12-18T11:18:37+01:00 10.20.20.10 vic01 centinel-test: PoC Fase 3: verificacion syslog TCP (centinel-test-1797589119)
+/var/log/centinellab/10.20.20.1.log: 2026-12-18T11:19:01+00:00 10.20.20.1 OPNsense.internal filterlog[92570]... 10.10.10.50,10.20.20.10,48078,80...
+VIC_TO_PAN_5432_BLOCKED_PASS
+VIC_TO_PAN_3000_BLOCKED_PASS
+```
+**Veredicto:** `PASS`
